@@ -11,3 +11,4 @@ void updateCurrentTemp(float currentTemp, float targetTemp);
 
 void updateTargetTempTopLeft(float targetTemp, float currentTemp);
 
+void drawStarting();

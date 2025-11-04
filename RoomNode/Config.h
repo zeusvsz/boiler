@@ -24,8 +24,8 @@ constexpr float   DEFAULT_TARGET_TEMP = 22.0;
 constexpr float   TEMP_STEP           = 0.5;
 constexpr float   TARGET_MIN          = 5.0;
 constexpr float   TARGET_MAX          = 30.0;
-constexpr uint8_t LOOP_TIMEOUT        = 20.0;
-constexpr uint8_t BLINK_TIMEOUT_MS    = 3000; //ms
+constexpr uint8_t TEMP_READ_TIMEOUT   = 20.0;
+constexpr uint8_t BLINK_TIMEOUT_S     = 2;
 constexpr int     SERIAL_BAUD         = 9600;
 
 

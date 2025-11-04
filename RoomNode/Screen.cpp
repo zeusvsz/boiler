@@ -8,7 +8,6 @@ static void drawDegreeSymbol(int16_t x, int16_t y) {
   oled().drawCircle(x, y, 1, SSD1306_WHITE);
 }
 
-
 void drawSunBottomLeft(bool on = true) {
   const int16_t cx = 8;   // center X
   const int16_t cy = SCREEN_HEIGHT - 8; // center Y (bottom-left area)
@@ -35,7 +34,6 @@ void drawSunBottomLeft(bool on = true) {
     oled().drawLine(x0, y0, x1, y1, SSD1306_WHITE);
   }
 }
-
 
 void screenBegin() {
   // Placeholder if you later pick a custom font, etc.
@@ -137,5 +135,17 @@ void updateTargetTempTopLeft(float targetTemp, float currentTemp) {
   drawSunBottomLeft(currentTemp < targetTemp);
 
   oled().display();
+}
+
+void drawStarting() {
+  oledOn();                 // turn panel on immediately
+  oledClearBuffer();        // clear back-buffer only
+  oled().setTextSize(1);
+  oled().setTextColor(SSD1306_WHITE);
+
+  oled().setCursor(0, 0);
+  oled().print("Szia! Lets' go!");
+
+  oled().display();         // push to screen NOW
 }
 
