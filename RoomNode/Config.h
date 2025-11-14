@@ -1,23 +1,48 @@
 #pragma once
 #include <Arduino.h>
 
+
 // --- Pins ---
-constexpr uint8_t PIN_BUTTON_DEC  = 2;  // existing
-constexpr uint8_t PIN_BUTTON_INC  = 3;  // new
-  // Serial
+constexpr uint8_t PIN_BUTTON_DEC  = 2; 
+constexpr uint8_t PIN_BUTTON_INC  = 3;  
+// Serial Pin
 constexpr uint8_t TX_PIN          = 1;
-  // Temperature
+/**
+  Temperature Pins
+  Looking at flat part, pins down: 
+  GND → GND, ONE_WIRE_BUS(DATA) → 5, PWR → 6
+  4.7 kΩ resistor Between ONE_WIRE_BUS and PWR
+**/
 constexpr uint8_t ONE_WIRE_BUS    = 5;
 constexpr uint8_t DS18B20_POWER   = 6;
-  // LED
+/**
+  LED Pins
+  Long leg (Anode +) → Resistor → 7
+  Short leg (Cathode -) → GND
+**/
 constexpr uint8_t LED_PIN         = 7;
-
+/**
+  Radio Pins
+  Pins (left)   Antenna (right)
+  GND  → GND   3V3  → 3v3
+  CE   → 9     CSN  → 10
+  SCK  → 13    MOSI → 11 
+  MISO → 12    IRQ  → 3 or 4 (optional)
+**/
+constexpr uint8_t RF_CE_PIN       = 9;
+constexpr uint8_t RF_CSN_PIN      = 10;
+constexpr uint8_t RF_CHANNEL      = 90;
+constexpr uint8_t NODE_ID         = 1;
 
 // --- Display ---
 constexpr uint8_t  SCREEN_WIDTH   = 128;
 constexpr uint8_t  SCREEN_HEIGHT  = 32;
 constexpr uint8_t  OLED_ADDR      = 0x3C;
 constexpr uint16_t OLED_SHOW_MS   = 5000; // ms on after wake
+// VCC → 3.3 V
+// GND → GND
+// SDA → A4
+// SCL → A5
 
 // --- App ---
 constexpr float   DEFAULT_TARGET_TEMP = 22.0;

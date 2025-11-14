@@ -3,6 +3,7 @@
 #include "Oled.h"
 #include "Screen.h"
 #include "Logger.h"
+#include "Radio.h"
 #include <LowPower.h>
 #include <arduino-timer.h>
 
@@ -37,6 +38,31 @@ static inline void serialReinit() {
   delay(20);
 }
 
+// -------------------- Radio payload helpers -------------------
+
+static inline uint32_t millis_to_s() { return (uint32_t)(millis() / 1000UL); }
+
+static inline RoomStatusMsg makeMsg(EventKind ev) {
+  RoomStatusMsg m{};
+  m.ver            = 1;
+  m.nodeId         = NODE_ID;
+  m.batteryPct     = (uint8_t)batteryLevel;
+  m.flags          = (heatingIsOn ? 0x01 : 0x00);
+  m.temp_c_x100    = (int16_t)(lastMeasuredTemp   * 100);
+  m.target_c_x100  = (int16_t)(targetTemperature  * 100);
+  m.uptime_s       = millis_to_s();
+  m.event          = (uint8_t)ev;
+  return m;
+}
+
+static inline void sendMsg(const RoomStatusMsg& m) {
+  radioWake();
+  bool ok = radioSendStatus(m);
+  // Optional debug:
+  // Serial.print(F("RF send ")); Serial.print((int)m.event); Serial.println(ok ? F(" ok") : F(" fail"));
+  radioSleep();
+}
+
 // -------------------- Screen-off timer --------------------
 bool screenOffCb(void*) {
   oledClear();
@@ -67,6 +93,7 @@ static inline void clampTarget() {
 static WakeReason sleepOrButtons(uint8_t seconds) {
   wakeDec = wakeInc = false;
 
+
   while (seconds > 0 && !wakeDec && !wakeInc) {
     if (seconds >= 8)      { LowPower.powerDown(SLEEP_8S,  ADC_OFF, BOD_OFF); seconds -= 8; }
     else if (seconds >= 4) { LowPower.powerDown(SLEEP_4S,  ADC_OFF, BOD_OFF); seconds -= 4; }
@@ -76,7 +103,7 @@ static WakeReason sleepOrButtons(uint8_t seconds) {
 
   if (!wakeDec && !wakeInc) {
     blinkCount++;
-    if (blinkCount * seconds >= TEMP_READ_TIMEOUT) {
+    if (blinkCount * BLINK_TIMEOUT_S >= TEMP_READ_TIMEOUT) {
       blinkCount = 0;
       return WakeReason::TemperatureRead;
     }
@@ -120,6 +147,15 @@ void setup() {
   heatingIsOn = (lastMeasuredTemp < targetTemperature);
   logger("Boot", lastMeasuredTemp, targetTemperature, batteryLevel);
 
+  // --- RADIO init + boot announce ---
+  if (!radioBegin()) {
+    Serial.println(F("RF init failed"));
+  } else {
+    Serial.println(F("RF ok"));
+    sendMsg(makeMsg(EventKind::Boot));
+  }
+
+  // -- Boot animation ----
   drawStarting();
   blink();
   delay(1000);
@@ -145,12 +181,28 @@ void loop() {
   if (reason == WakeReason::TemperatureRead) {
     lastMeasuredTemp = readTemperature();
     heatingIsOn = (lastMeasuredTemp < targetTemperature);
+    
+    // Send radio message
+    RoomStatusMsg m{};
+    m.ver = 1; m.nodeId = NODE_ID; m.batteryPct = (uint8_t)batteryLevel;
+    m.flags = heatingIsOn ? 0x01 : 0x00;
+    m.temp_c_x100 = (int16_t)(lastMeasuredTemp * 100);
+    m.target_c_x100 = (int16_t)(targetTemperature * 100);
+    m.uptime_s = millis_to_s();
+    m.event = (uint8_t)EventKind::TempRead;
+
+    radioWake();
+    radioSendStatus(m);
+    radioSleep();
+    
     logger("Temperature read", lastMeasuredTemp, targetTemperature, batteryLevel);
   } else if (reason == WakeReason::Blink) {
     if (heatingIsOn) {
       blink();
     }
-  } else {
+  }
+  
+  if (wakeDec || wakeInc || reason == WakeReason::Dec || reason == WakeReason::Inc){
     drawScreenQuick(lastMeasuredTemp, targetTemperature, batteryLevel);
     screenIsOn = true;
     userActivity(); // starts inactivity countdown
@@ -164,12 +216,14 @@ void loop() {
 
     // Handle keypresses that occur while the screen is on
     if (wakeDec || wakeInc) {
-      if (wakeDec) { targetTemperature -= TEMP_STEP; wakeDec = false; }
-      if (wakeInc) { targetTemperature += TEMP_STEP; wakeInc = false; }
+      if (wakeDec) { targetTemperature -= TEMP_STEP; }
+      if (wakeInc) { targetTemperature += TEMP_STEP; }
       clampTarget();
+      logger(wakeDec? "Dec" : "Inc", lastMeasuredTemp, targetTemperature, batteryLevel);
+      wakeDec = false;
+      wakeInc = false;
       heatingIsOn = (lastMeasuredTemp < targetTemperature);
-      logger((reason == WakeReason::Dec) ? "Dec" : "Inc",
-        lastMeasuredTemp, targetTemperature, batteryLevel);
+      
       updateTargetTempTopLeft(targetTemperature, lastMeasuredTemp);
       userActivity();                 // extend visibility after interaction
 
@@ -187,4 +241,3 @@ void loop() {
   serialPrepareForSleep();
   while (digitalRead(PIN_BUTTON_DEC) == LOW || digitalRead(PIN_BUTTON_INC) == LOW) delay(5);
 }
-
