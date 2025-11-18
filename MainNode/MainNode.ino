@@ -18,6 +18,7 @@ Radio radio;
 
 static unsigned long lastStatus = 0;
 static const unsigned long STATUS_EVERY = 5000; // ms
+bool radioOk = false;
 
 void setup() {
   Serial.begin(115200);
@@ -30,8 +31,8 @@ void setup() {
   // Enable RF24 printf backend for printDetails()
   printf_begin();
 
-  bool ok = radio.begin();
-  Serial.println(ok ? F("RF24: chip connected (init ok)")
+  radioOk = radio.begin();
+  Serial.println(radioOk ? F("RF24: chip connected (init ok)")
                     : F("RF24: NOT responding! Check CE/CSN/SPI & 3.3V rail"));
 
   radio.printDetails();
@@ -54,17 +55,24 @@ void loop() {
         break;
       }
       case 'r': radio.printDetails(); break;
+      case 'q': {
+        radioOk = radio.begin();
+        Serial.println(radioOk ? F("RF24: chip connected (init ok)")
+                          : F("RF24: NOT responding! Check CE/CSN/SPI & 3.3V rail"));
+      }
       default: break;
     }
   }
 
-  // ---- Radio receive (non-blocking) ----
-  uint8_t buf[32];
-  while (radio.available()) {
-    const size_t n = radio.read(buf, sizeof(buf));
-    Serial.print(F("RX [")); Serial.print(n); Serial.print(F("]: "));
-    for (size_t i = 0; i < n; ++i) { if (buf[i] < 16) Serial.print('0'); Serial.print(buf[i], HEX); Serial.print(' '); }
-    Serial.println();
+  if (radioOk) {
+    //---- Radio receive (non-blocking) ----
+    uint8_t buf[32];
+    while (radio.available()) {
+      const size_t n = radio.read(buf, sizeof(buf));
+      Serial.print(F("RX [")); Serial.print(n); Serial.print(F("]: "));
+      for (size_t i = 0; i < n; ++i) { if (buf[i] < 16) Serial.print('0'); Serial.print(buf[i], HEX); Serial.print(' '); }
+      Serial.println();
+    }
   }
 
   // // ---- Periodic status ----
