@@ -3,14 +3,18 @@ AMS 1117
 NANO 5V →  10µF(+) → 220nF(ceramic) → VIN(AMS 1117)
 NANO GND → 10µF(-) → 220nF(ceramic) → GND(AMS 1117)
 VOUT → 10µF(+) → 220nF(ceramic) → VCC (74HC4050) 
+               →                → Common GND
+     → 10µF(+) → 220nF(ceramic) → 3V3 (Radio) 
+               →                → Common GND
+               
 */
 
 
 /**
   Radio Pins
   Pins (left)              Antenna (right)
-  GND    → GND             3V3     → 3v3
-  CE(Y)  → 3Y → 3A →  9    CSN(G)  → 4Y → 4A → 10
+  GND    → GND             3V3     → 3v3 From AMS 1117 VOUT
+  CE(Y)  → 3Y → 3A →  7    CSN(G)  → 4Y → 4A → 10
   SCK(O) → 1Y → 1A → 13    MOSI(B) → 2Y → 2A → 11 
   MISO(P)   → 12           IRQ     → 3 or 4 (optional)
 // **/
@@ -34,17 +38,19 @@ VOUT → 10µF(+) → 220nF(ceramic) → VCC (74HC4050)
             └───┘
 Pin 1 = VCC (power it at 3.3 V for level-shifting 5V→3.3V)
 Pin 8 = GND
+220nF(ceramic) between VCC and GND
+
 
 Inputs (A): 3, 5, 7, 9, 11, 14
 Outputs (Y): 2, 4, 6, 10, 12, 15
 NC (no connect): 13, 16
+*/
 
-Example mapping for your Nano → nRF24L01 (down-shift 5V → 3.3V)
-SCK (Nano D13) → 1A (pin 3); 1Y (pin 2) → nRF SCK
-MOSI (Nano D11) → 2A (pin 5); 2Y (pin 4) → nRF MOSI
-CE (e.g., Nano D9) → 3A (pin 7); 3Y (pin 6) → nRF CE
-CSN (Nano D10) → 4A (pin 9); 4Y (pin 10) → nRF CSN
-MISO from nRF (3.3 V) can go directly to the Nano (no shifter needed).
+/**
+Relay
+VCC → 5V
+GND → GND
+IN  → 6(Nano)   
 */
 
 
