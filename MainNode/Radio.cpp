@@ -14,7 +14,8 @@ bool Radio::begin() {
 
   // Pipes
   _rf.openReadingPipe(1, ADDR_MAIN);  // listen here
-  _rf.openWritingPipe(ADDR_ROOM);     // write to peer
+
+  // _rf.openWritingPipe(ADDR_ROOM);     // write to peer
 
   // Clean any garbage in FIFOs before starting
   _rf.flush_rx();
@@ -36,8 +37,8 @@ size_t Radio::read(uint8_t* buf, size_t maxlen) {
   if (!_rf.available()) return 0;
 
   uint8_t len = _rf.getDynamicPayloadSize();
-  // Guard against corruption/noise: valid payload is 1..32
-  if (len < 1 || len > 32) {
+  // Guard against corruption/noise: valid payload is 1..
+  if (len < 1) {
     _rf.flush_rx();
     return 0;
   }
@@ -58,4 +59,14 @@ bool Radio::sendPing() {
   const bool ok = _rf.write(&payload, sizeof(payload)); // returns true if ACKed
   _rf.startListening();
   return ok;
+}
+
+bool Radio::radioRead(RoomStatusMsg& m) {
+  if (!_rf.available()) return false;
+
+  // If multiple packets queued, we read the latest one
+  while (_rf.available()) {
+    _rf.read(&m, sizeof(m));
+  }
+  return true;
 }

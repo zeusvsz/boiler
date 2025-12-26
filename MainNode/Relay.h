@@ -8,7 +8,9 @@
 class Relay {
   public:
     void begin(uint8_t pin, bool activeLow) {
-      _pin = pin; _activeLow = activeLow; _state = false;
+      _pin = pin; 
+      _activeLow = activeLow; 
+      _state = false;
       pinMode(_pin, OUTPUT);
       off();
     }

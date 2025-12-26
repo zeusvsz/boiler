@@ -11,13 +11,12 @@
 #include "Config.h"
 #include "Relay.h"
 #include "Radio.h"
+#include "RoomTracker.h"
+#include "CommunicationProtocol.h"
 #include <printf.h>   // from RF24 library (utility)
 
 Relay relay;
 Radio radio;
-
-static unsigned long lastStatus = 0;
-static const unsigned long STATUS_EVERY = 5000; // ms
 bool radioOk = false;
 
 void setup() {
@@ -27,6 +26,7 @@ void setup() {
 
   relay.begin(PIN_RELAY, RELAY_ACTIVE_LOW);
   relay.off(); // safety default
+  initRoomTracker();
 
   // Enable RF24 printf backend for printDetails()
   printf_begin();
@@ -65,22 +65,35 @@ void loop() {
   }
 
   if (radioOk) {
-    //---- Radio receive (non-blocking) ----
-    uint8_t buf[32];
-    while (radio.available()) {
-      const size_t n = radio.read(buf, sizeof(buf));
-      Serial.print(F("RX [")); Serial.print(n); Serial.print(F("]: "));
-      for (size_t i = 0; i < n; ++i) { if (buf[i] < 16) Serial.print('0'); Serial.print(buf[i], HEX); Serial.print(' '); }
-      Serial.println();
+    RoomStatusMsg msg;
+    if (radio.radioRead(msg)) {
+      float temp   = msg.temp_c_x100    / 100.0f;
+      float target = msg.target_c_x100  / 100.0f;
+      bool roomHeatingIsOn = isRoomHeating(msg);
+      const EventKind event = (msg.event == static_cast<uint8_t>(EventKind::Boot))
+                                ? EventKind::Boot
+                                : EventKind::Update;
+
+      Serial.print(F("RX node "));
+      Serial.print(msg.nodeId);
+      Serial.print(F(" temp="));   Serial.print(temp);
+      Serial.print(F(" target=")); Serial.print(target);
+      Serial.print(F(" batt="));   Serial.print(msg.batteryPct);
+      Serial.print(F(" heat="));   Serial.print(roomHeatingIsOn ? F("ON") : F("OFF"));
+      Serial.print(F(" ev="));
+      Serial.println(event == EventKind::Boot ? F("Boot") : F("Update"));
+
+      upsertRoomNode(msg.nodeId, roomHeatingIsOn, event);
+
+      const bool heatingDemand = anyRoomHeating();
+      const bool relayWasOn = relay.state();
+      if (heatingDemand && !relayWasOn) {
+        relay.on();
+        Serial.println(F("Relay ON (rooms requesting heat)"));
+      } else if (!heatingDemand && relayWasOn) {
+        relay.off();
+        Serial.println(F("Relay OFF (no room requests)"));
+      }
     }
   }
-
-  // // ---- Periodic status ----
-  // const unsigned long now = millis();
-  // if (now - lastStatus >= STATUS_EVERY) {
-  //   lastStatus = now;
-  //   Serial.print(F("[Status] Relay="));
-  //   Serial.println(relay.state() ? F("ON") : F("OFF"));
-  // }
 }
-

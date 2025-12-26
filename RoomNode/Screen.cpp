@@ -3,12 +3,13 @@
 #include "Config.h"
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include <arduino-timer.h>
 
 static void drawDegreeSymbol(int16_t x, int16_t y) {
   oled().drawCircle(x, y, 1, SSD1306_WHITE);
 }
 
-void drawSunBottomLeft(bool on = true) {
+static void drawSunBottomLeft(bool on = true) {
   const int16_t cx = 8;   // center X
   const int16_t cy = SCREEN_HEIGHT - 8; // center Y (bottom-left area)
   const uint8_t r = 3;    // inner circle radius
@@ -81,43 +82,14 @@ static void drawFrame(float currentTemp, float targetTemp, int batteryPercent) {
   drawSunBottomLeft(currentTemp < targetTemp);
 }
 
-void drawScreenQuick(float currentTemp, float targetTemp, int batteryPercent) {
+static void drawScreenQuickInternal(float currentTemp, float targetTemp, int batteryPercent) {
   oledOn();                 // turn panel on immediately
   oledClearBuffer();        // clear back-buffer only
   drawFrame(currentTemp, targetTemp, batteryPercent);
   oled().display();         // push to screen NOW
 }
 
-// Minimal repaint: just overwrite the bottom number (same layout math)
-void updateCurrentTemp(float currentTemp, float targetTemp) {
-  // Compute layout to know where to draw
-  oled().setTextSize(2);
-  char currentStr[8];
-  dtostrf(currentTemp, 4, 1, currentStr);
-  int16_t tx1, ty1; uint16_t tw, th;
-  oled().getTextBounds(currentStr, 0, 0, &tx1, &ty1, &tw, &th);
-  int16_t xCenter = (SCREEN_WIDTH - tw - 12) / 2;
-  int16_t yCenter = SCREEN_HEIGHT - 16;
-
-  // Clear only the area where the temperature is drawn (height ~16px, with degree+C space)
-  oled().fillRect(0, SCREEN_HEIGHT-16, SCREEN_WIDTH, 16, SSD1306_BLACK);
-
-  // Redraw the new number + °C in that band
-  oled().setCursor(xCenter, yCenter);
-  oled().print(currentStr);
-  int16_t xAfter = oled().getCursorX();
-  int16_t yAfter = oled().getCursorY();
-  oled().drawCircle(xAfter + 2, yAfter, 1, SSD1306_WHITE);
-  oled().setCursor(xAfter + 4, yAfter);
-  oled().print("C");
-
-  // Optionally re-draw bottom-left sun if the clearRect overlapped it
-  drawSunBottomLeft(currentTemp < targetTemp);
-
-  oled().display();
-}
-
-void updateTargetTempTopLeft(float targetTemp, float currentTemp) {
+static void updateTargetTempTopLeftInternal(float targetTemp, float currentTemp) {
   // wipe a safe top-left band (height ~8px at textSize=1)
   oled().fillRect(0, 0, SCREEN_WIDTH / 2, 8, SSD1306_BLACK);
 
@@ -137,7 +109,7 @@ void updateTargetTempTopLeft(float targetTemp, float currentTemp) {
   oled().display();
 }
 
-void drawStarting() {
+static void drawStarting() {
   oledOn();                 // turn panel on immediately
   oledClearBuffer();        // clear back-buffer only
   oled().setTextSize(1);
@@ -149,3 +121,75 @@ void drawStarting() {
   oled().display();         // push to screen NOW
 }
 
+// ------------------------------------------------------------------
+// Screen controller helpers
+// ------------------------------------------------------------------
+
+static auto screenTimer = timer_create_default();
+static Timer<>::Task screenOffTask;
+static bool screenActive = false;
+
+static bool screenOffCb(void*) {
+  oledClear();
+  oledOff();
+  screenActive = false;
+  screenOffTask = {};
+  return false;
+}
+
+static void scheduleScreenOff() {
+  if (screenOffTask) {
+    screenTimer.cancel(screenOffTask);
+    screenOffTask = {};
+  }
+  screenOffTask = screenTimer.in(OLED_SHOW_MS, screenOffCb);
+}
+
+void screenControllerInit() {
+  screenActive = false;
+  screenOffTask = {};
+}
+
+void screenShowStatus(float currentTemp, float targetTemp, int batteryPercent) {
+  drawScreenQuickInternal(currentTemp, targetTemp, batteryPercent);
+  screenActive = true;
+  scheduleScreenOff();
+}
+
+void screenUpdateTargetDisplay(float targetTemp, float currentTemp) {
+  updateTargetTempTopLeftInternal(targetTemp, currentTemp);
+  screenActive = true;
+  scheduleScreenOff();
+}
+
+void screenTick() {
+  screenTimer.tick();
+}
+
+bool screenIsActive() {
+  return screenActive;
+}
+
+void screenShutdown() {
+  if (screenOffTask) {
+    screenTimer.cancel(screenOffTask);
+    screenOffTask = {};
+  }
+  if (screenActive) {
+    oledClear();
+    oledOff();
+    screenActive = false;
+  }
+}
+
+void screenBootAnimation(void (*blinkFn)()) {
+  drawStarting();
+  if (blinkFn) {
+    blinkFn();
+    delay(1000);
+    blinkFn();
+    delay(1000);
+    blinkFn();
+    delay(1000);
+  }
+}

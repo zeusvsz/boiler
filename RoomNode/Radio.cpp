@@ -5,10 +5,6 @@
 
 static RF24 rf(RF_CE_PIN, RF_CSN_PIN);
 
-// Simple addressing: one writing pipe per gateway
-// Five bytes required by nRF24; use fixed "PIPE0" and nodeId in payload.
-static const uint8_t GATEWAY_ADDR[5] = {'G','A','T','E','0'};
-
 bool radioBegin() {
   if (!rf.begin()) return false;
 
@@ -20,7 +16,7 @@ bool radioBegin() {
   rf.setCRCLength(RF24_CRC_16);
   rf.enableDynamicPayloads();
 
-  rf.openWritingPipe(GATEWAY_ADDR);
+  rf.openWritingPipe(ADDR_MAIN);
   rf.stopListening();
   return true;
 }

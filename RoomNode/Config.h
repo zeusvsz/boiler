@@ -24,10 +24,10 @@ constexpr uint8_t LED_PIN         = 7;
 /**
   Radio Pins
   Pins (left)   Antenna (right)
-  GND  → GND   3V3  → 3v3
-  CE   → 9     CSN  → 10
-  SCK  → 13    MOSI → 11 
-  MISO → 12    IRQ  → 3 or 4 (optional)
+  GND       → GND   3V3  → 3v3
+  CE(P)     → 9     CSN(Br)  → 10
+  SCK(Gy)   → 13    MOSI(Bl) → 11 
+  MISO(Gy)  → 12    IRQ(W)   → 3 or 4 (optional)
 **/
 constexpr uint8_t RF_CE_PIN       = 9;
 constexpr uint8_t RF_CSN_PIN      = 10;
@@ -57,3 +57,6 @@ constexpr int     SERIAL_BAUD         = 9600;
 // --- Sensor performance ---
 // 9-bit  ≈ 94 ms, 10-bit ≈ 188 ms, 11-bit ≈ 375 ms, 12-bit ≈ 750 ms
 constexpr uint8_t DS_RESOLUTION_BITS = 12;   // choose 9 for snappier wake
+
+// --- Main radio address
+constexpr const byte ADDR_MAIN[5] = {'M','A','I','N','0'};; // this node (listening pipe), Check if string works

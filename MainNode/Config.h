@@ -71,10 +71,12 @@ constexpr uint8_t PIN_RELAY = 6;   // Relay IN (likely LOW-trigger)
 constexpr bool RELAY_ACTIVE_LOW = true; // set to false if your board is HIGH-trigger
 
 // --- RF24 addresses (5 bytes) ---
-extern const byte ADDR_MAIN[6]; // this node (listening pipe)
-extern const byte ADDR_ROOM[6]; // peer node (writing pipe)
+constexpr const byte ADDR_MAIN[5] = {'M','A','I','N','0'};; // this node (listening pipe), Check if string works
+// extern const byte ADDR_ROOM[6]; // peer node (writing pipe)
 
 // --- RF settings ---
-constexpr uint8_t           RF_CHANNEL = 90;            // 0..125, avoid WiFi (2.4 GHz)
-constexpr rf24_datarate_e   RF_RATE    = RF24_250KBPS;  // better range/stability
-constexpr rf24_pa_dbm_e     RF_POWER   = RF24_PA_MAX;   // PA/LNA module: MAX
+// Must match the room node settings
+constexpr uint8_t           RF_CHANNEL = 90;            // same as room node
+constexpr rf24_datarate_e   RF_RATE    = RF24_1MBPS;    // <<< CHANGED: match room node
+constexpr rf24_pa_dbm_e     RF_POWER   = RF24_PA_MAX;   // can stay MAX for the PA+LNA module
+
