@@ -17,6 +17,9 @@ VOUT → 10µF(+) → 220nF(ceramic) → VCC (74HC4050)
   CE(Y)  → 3Y → 3A →  7    CSN(G)  → 4Y → 4A → 10
   SCK(O) → 1Y → 1A → 13    MOSI(B) → 2Y → 2A → 11 
   MISO(P)   → 12           IRQ     → 3 or 4 (optional)
+
+  220nF(ceramic) between 3V3 and GND
+  47uF black     between 3V3 and GND
 // **/
 // constexpr uint8_t RF_CE_PIN       = 9;
 // constexpr uint8_t RF_CSN_PIN      = 10;
